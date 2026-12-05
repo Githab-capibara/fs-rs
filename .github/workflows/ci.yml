@@ -79,6 +79,27 @@ jobs:
       - uses: actions/checkout@v7
       - run: python3 scripts/verify-docs.py
 
+  links:
+    name: Documentation links
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install lychee
+        run: cargo install lychee --locked
+      - name: Check the links of the documentation
+        run: lychee --offline --no-progress --exclude-path target --exclude-path .git '**/*.md'
+
+  scripts:
+    name: Shell scripts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install shellcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes shellcheck
+      - run: shellcheck scripts/*.sh
+
   deny:
     name: cargo-deny
     runs-on: ubuntu-24.04

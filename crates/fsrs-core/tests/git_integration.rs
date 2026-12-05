@@ -1,79 +1,18 @@
 //! Integration tests of the git layer against real repositories.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::Path;
 
 use fsrs_core::git::{GitRepo, UPSTREAM_REMOTE};
 
-/// Run a git command inside `dir` and assert it succeeded.
-fn git(dir: &Path, args: &[&str]) -> String {
-    let output = Command::new("git")
-        .args(args)
-        .current_dir(dir)
-        .output()
-        .expect("running git");
-    assert!(
-        output.status.success(),
-        "git {args:?} failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    String::from_utf8_lossy(&output.stdout).to_string()
-}
-
-/// Create an upstream repository with a single commit on `main`.
-fn make_upstream(root: &Path) -> PathBuf {
-    let path = root.join("upstream");
-    std::fs::create_dir_all(&path).unwrap();
-    git(&path, &["init", "-q", "-b", "main"]);
-    git(&path, &["config", "user.email", "upstream@example.com"]);
-    git(&path, &["config", "user.name", "Upstream"]);
-    std::fs::write(path.join("a.txt"), "one\n").unwrap();
-    git(&path, &["add", "."]);
-    git(&path, &["commit", "-q", "-m", "First upstream commit"]);
-    path
-}
-
-/// Create a fork that lags behind upstream by exactly one commit.
-///
-/// The fork is cloned while upstream has a single commit, then upstream gets a
-/// second commit, so the fork is genuinely behind.
-fn make_fork(root: &Path, upstream: &Path) -> PathBuf {
-    let path = root.join("fork");
-    git(
-        root,
-        &[
-            "clone",
-            "-q",
-            upstream.to_str().unwrap(),
-            path.to_str().unwrap(),
-        ],
-    );
-    git(&path, &["config", "user.email", "fork@example.com"]);
-    git(&path, &["config", "user.name", "Fork"]);
-    path
-}
-
-/// Add the second upstream commit.
-fn add_second_upstream_commit(upstream: &Path) {
-    std::fs::write(upstream.join("b.txt"), "two\n").unwrap();
-    git(upstream, &["add", "."]);
-    git(
-        upstream,
-        &[
-            "commit",
-            "-q",
-            "-m",
-            "Second upstream commit\n\nWith a body",
-        ],
-    );
-}
+mod common;
+use common::{git, make_fork, make_upstream};
 
 #[test]
 fn pending_commits_are_exactly_the_upstream_commits_missing_from_main() {
     let temp = tempfile::tempdir().unwrap();
     let upstream = make_upstream(temp.path());
     let fork = make_fork(temp.path(), &upstream);
-    add_second_upstream_commit(&upstream);
+    common::add_second_upstream_commit(&upstream);
 
     let repo = GitRepo::open(&fork).unwrap();
     repo.ensure_upstream_remote(upstream.to_str().unwrap())
@@ -95,7 +34,7 @@ fn pending_commits_are_empty_when_fork_is_up_to_date() {
     let temp = tempfile::tempdir().unwrap();
     let upstream = make_upstream(temp.path());
     let fork = make_fork(temp.path(), &upstream);
-    add_second_upstream_commit(&upstream);
+    common::add_second_upstream_commit(&upstream);
 
     // Bring the fork fully up to date.
     git(
@@ -183,7 +122,7 @@ fn the_metadata_of_a_commit_is_read_without_a_single_diff() {
     let temp = tempfile::tempdir().unwrap();
     let upstream = make_upstream(temp.path());
     let fork = make_fork(temp.path(), &upstream);
-    add_second_upstream_commit(&upstream);
+    common::add_second_upstream_commit(&upstream);
 
     let repo = GitRepo::open(&fork).unwrap();
     repo.ensure_upstream_remote(upstream.to_str().unwrap())
@@ -252,7 +191,7 @@ fn the_git_options_of_the_performance_are_turned_off() {
     let temp = tempfile::tempdir().unwrap();
     let upstream = make_upstream(temp.path());
     let fork = make_fork(temp.path(), &upstream);
-    add_second_upstream_commit(&upstream);
+    common::add_second_upstream_commit(&upstream);
 
     let repo = GitRepo::open(&fork).unwrap();
     repo.ensure_upstream_remote(upstream.to_str().unwrap())
@@ -271,7 +210,7 @@ fn the_statistics_of_a_commit_are_the_ones_of_git_itself() {
     let temp = tempfile::tempdir().unwrap();
     let upstream = make_upstream(temp.path());
     let fork = make_fork(temp.path(), &upstream);
-    add_second_upstream_commit(&upstream);
+    common::add_second_upstream_commit(&upstream);
     add_upstream_commit(&upstream);
 
     // A commit that changes several lines of a file, and one that removes a
@@ -368,7 +307,7 @@ fn commit_patch_contains_the_diff() {
     let temp = tempfile::tempdir().unwrap();
     let upstream = make_upstream(temp.path());
     let fork = make_fork(temp.path(), &upstream);
-    add_second_upstream_commit(&upstream);
+    common::add_second_upstream_commit(&upstream);
 
     let repo = GitRepo::open(&fork).unwrap();
     let patch = repo.commit_patch("HEAD").unwrap();

@@ -16,6 +16,7 @@ lives here — the crate is the vocabulary every other crate speaks.
 |------------|----------------|
 | [`tests/git_integration.rs`](tests/git_integration.rs) | The git layer against real temporary repositories: fetching, listing, branching, merging, the CRLF separators of commit messages |
 | [`tests/catalog_integration.rs`](tests/catalog_integration.rs) | The catalogue against real repositories, including a fork that carries patches upstream does not have |
+| [`tests/common/mod.rs`](tests/common/mod.rs) | The shared Git fixtures of the integration suites: the upstream, the fork and the new upstream commits |
 
 | Tool | What it does |
 |------|--------------|
@@ -25,11 +26,27 @@ lives here — the crate is the vocabulary every other crate speaks.
 ## Example
 
 ```rust
-use fsrs_core::{catalog, git};
+use std::path::PathBuf;
+
+use fsrs_core::{Repo, catalog};
 
 // Which commits does the fork miss?
-let missing = catalog::missing_commits(&repo_path, "master", 25)?;
+let repo = Repo {
+    id: 1,
+    name: "fd".to_string(),
+    path: PathBuf::from("/home/user/projects/fd"),
+    upstream_url: "https://github.com/sharkdp/fd.git".to_string(),
+    upstream_web: "https://github.com/sharkdp/fd".to_string(),
+    main_branch: "master".to_string(),
+    pending_commits: 0,
+    last_fetched_at: None,
+};
+let missing = catalog::sync_repo(&repo, &mut Default::default())?;
 ```
+
+`sync_repo` fetches the upstream branch, walks the commits that the fork's
+main branch does not know, and returns the diff statistics that were computed
+before out of the map it is given — a commit is immutable, so they are reused.
 
 The crate depends on `git2` with the default features disabled and on the
 bundled `rusqlite`, so a workspace build needs no system library beyond the
@@ -40,6 +57,7 @@ ones the toolchain and zig provide.
 | Document | Purpose |
 |----------|---------|
 | [ADR-09](../../docs/adr/ADR-09-commits-are-counted-once.md) | Count every commit once |
+| [ADR-23](../../docs/adr/ADR-23-share-the-git-fixtures-of-the-integration-tests.md) | The shared Git fixtures of the integration suites |
 | [ADR-16](../../docs/adr/ADR-16-count-the-lines-of-a-commit-in-one-pass.md) | Count the lines of a commit in one pass |
 | [ADR-17](../../docs/adr/ADR-17-write-only-the-rows-that-really-changed.md) | Write only the rows that really changed |
 | [ADR-18](../../docs/adr/ADR-18-keep-the-statistics-of-the-commits-in-memory.md) | Keep the statistics of the commits in memory |

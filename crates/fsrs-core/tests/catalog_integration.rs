@@ -1,70 +1,12 @@
 //! Integration tests of the catalogue against real repositories.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::Path;
 
 use fsrs_core::Repo;
 use fsrs_core::catalog::{commit_url, sync_repo, to_upstream_commit};
 
-/// Run a git command inside `dir` and assert it succeeded.
-fn git(dir: &Path, args: &[&str]) -> String {
-    let output = Command::new("git")
-        .args(args)
-        .current_dir(dir)
-        .output()
-        .expect("running git");
-    assert!(
-        output.status.success(),
-        "git {args:?} failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    String::from_utf8_lossy(&output.stdout).to_string()
-}
-
-/// Create an upstream repository with a single commit on `main`.
-fn make_upstream(root: &Path) -> PathBuf {
-    let path = root.join("upstream");
-    std::fs::create_dir_all(&path).unwrap();
-    git(&path, &["init", "-q", "-b", "main"]);
-    git(&path, &["config", "user.email", "upstream@example.com"]);
-    git(&path, &["config", "user.name", "Upstream"]);
-    std::fs::write(path.join("a.txt"), "one\n").unwrap();
-    git(&path, &["add", "."]);
-    git(&path, &["commit", "-q", "-m", "First upstream commit"]);
-    path
-}
-
-/// Create a fork that lags behind upstream.
-fn make_fork(root: &Path, upstream: &Path) -> PathBuf {
-    let path = root.join("fork");
-    git(
-        root,
-        &[
-            "clone",
-            "-q",
-            upstream.to_str().unwrap(),
-            path.to_str().unwrap(),
-        ],
-    );
-    git(&path, &["config", "user.email", "fork@example.com"]);
-    git(&path, &["config", "user.name", "Fork"]);
-    path
-}
-
-/// Add one more commit to the upstream repository.
-fn add_upstream_commit(upstream: &Path) {
-    std::fs::write(upstream.join("b.txt"), "two\n").unwrap();
-    git(upstream, &["add", "."]);
-    git(
-        upstream,
-        &[
-            "commit",
-            "-q",
-            "-m",
-            "Second upstream commit\n\nWith a body",
-        ],
-    );
-}
+mod common;
+use common::{add_second_upstream_commit as add_upstream_commit, git, make_fork, make_upstream};
 
 /// Build the repository row of a fork.
 fn repo_row(id: i64, fork: &Path, upstream: &Path) -> Repo {

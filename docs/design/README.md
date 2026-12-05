@@ -17,4 +17,5 @@ a design note records the *reasoning and the shape* behind it.
 | Local decision model | Done, covered by unit tests, conformance tests and live tests |
 | ACP client and pipeline | Done, covered by mock tests and live tests against `opencode acp` |
 | Dashboard | Done, covered by interaction tests through `egui_kittest` |
-| Documentation | This tree |
+| Documentation | This tree, checked by `scripts/verify-docs.py` in CI |
+| Project hygiene | Shared test fixtures ([ADR-23](../adr/ADR-23-share-the-git-fixtures-of-the-integration-tests.md)), a contributing guide and a private security channel |

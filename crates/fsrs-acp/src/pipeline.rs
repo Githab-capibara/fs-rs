@@ -183,12 +183,15 @@ pub async fn run_pipeline(
     repo.merge_fast_forward(&request.branch)?;
     let head = repo.current_branch()?;
 
+    // The approval comes first: the merge is what follows the verdict, and
+    // the log of the dashboard and the state of the run are read in the order
+    // the events arrive.
+    let _ = events.send(RunEvent::Approved {
+        cycles: outcome.cycles,
+    });
     let _ = events.send(RunEvent::Merged {
         branch: request.branch.clone(),
         main_branch: request.main_branch.clone(),
-    });
-    let _ = events.send(RunEvent::Approved {
-        cycles: outcome.cycles,
     });
 
     Ok(PipelineOutcome {

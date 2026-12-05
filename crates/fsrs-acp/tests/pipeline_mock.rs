@@ -126,6 +126,22 @@ async fn the_pipeline_implements_reviews_and_merges_the_branch() {
             .any(|event| matches!(event, RunEvent::Approved { cycles: 1 }))
     );
 
+    // The approval is reported before the merge that follows it: the log of
+    // the dashboard and the state of the run are read in the order the
+    // events arrive.
+    let approved = events
+        .iter()
+        .position(|event| matches!(event, RunEvent::Approved { .. }))
+        .expect("the pipeline should report the approval");
+    let merged = events
+        .iter()
+        .position(|event| matches!(event, RunEvent::Merged { .. }))
+        .expect("the pipeline should report the merge");
+    assert!(
+        approved < merged,
+        "the approval should be reported before the merge"
+    );
+
     // The verifier rejected the first attempt.
     let rejection = events
         .iter()

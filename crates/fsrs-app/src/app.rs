@@ -1123,9 +1123,7 @@ impl FsrsApp {
                     ui.separator();
                     ui.label(egui::RichText::new(config_label).small().monospace());
                     if let Some(error) = error {
-                        ui.label(
-                            egui::RichText::new(error.clone()).small().weak(),
-                        );
+                        ui.label(egui::RichText::new(error.clone()).small().weak());
                     }
                 });
             });
@@ -1158,63 +1156,54 @@ impl FsrsApp {
                             let unassessed = view.unassessed();
                             let syncing = view.syncing;
 
-                            egui::Frame::default()
-                                .inner_margin(8.0)
-                                .show(ui, |ui| {
-                                    ui.set_min_width(240.0);
-                                    if ui
-                                        .selectable_label(
-                                            selected,
-                                            egui::RichText::new(name).size(15.0),
-                                        )
-                                        .clicked()
-                                    {
-                                        action = Some(Action::SelectRepo(index));
+                            egui::Frame::default().inner_margin(8.0).show(ui, |ui| {
+                                ui.set_min_width(240.0);
+                                if ui
+                                    .selectable_label(
+                                        selected,
+                                        egui::RichText::new(name).size(15.0),
+                                    )
+                                    .clicked()
+                                {
+                                    action = Some(Action::SelectRepo(index));
+                                }
+                                ui.label(egui::RichText::new(path.as_ref()).small().monospace());
+                                ui.horizontal(|ui| {
+                                    if syncing {
+                                        ui.spinner();
                                     }
-                                    ui.label(
-                                        egui::RichText::new(path.as_ref()).small().monospace(),
-                                    );
-                                    ui.horizontal(|ui| {
-                                        if syncing {
-                                            ui.spinner();
-                                        }
-                                        ui.label(plural(
-                                            pending,
-                                            "обновление",
-                                            "обновления",
-                                            "обновлений",
-                                        ));
-                                        if unassessed > 0 {
-                                            ui.label(
-                                                egui::RichText::new(format!(
-                                                    "без оценки: {}",
-                                                    plural(
-                                                        unassessed,
-                                                        "коммит",
-                                                        "коммита",
-                                                        "коммитов",
-                                                    )
-                                                ))
-                                                .small(),
-                                            );
-                                        }
-                                    });
-                                    if let Some(error) = &view.error {
+                                    ui.label(plural(
+                                        pending,
+                                        "обновление",
+                                        "обновления",
+                                        "обновлений",
+                                    ));
+                                    if unassessed > 0 {
                                         ui.label(
-                                            egui::RichText::new(error)
-                                                .small()
-                                                .color(ui.visuals().error_fg_color),
+                                            egui::RichText::new(format!(
+                                                "без оценки: {}",
+                                                plural(unassessed, "коммит", "коммита", "коммитов",)
+                                            ))
+                                            .small(),
                                         );
                                     }
-                                    ui.horizontal(|ui| {
-                                        if ui.small_button("Обновить").clicked() {
-                                            action = Some(Action::Resync(index));
-                                        }
-                                        if ui.small_button("Оценить").clicked() {
-                                            action = Some(Action::AssessAll(index));
-                                        }
-                                    });
                                 });
+                                if let Some(error) = &view.error {
+                                    ui.label(
+                                        egui::RichText::new(error)
+                                            .small()
+                                            .color(ui.visuals().error_fg_color),
+                                    );
+                                }
+                                ui.horizontal(|ui| {
+                                    if ui.small_button("Обновить").clicked() {
+                                        action = Some(Action::Resync(index));
+                                    }
+                                    if ui.small_button("Оценить").clicked() {
+                                        action = Some(Action::AssessAll(index));
+                                    }
+                                });
+                            });
                         }
                         if repos.is_empty() {
                             ui.label(egui::RichText::new(
@@ -1338,7 +1327,10 @@ impl FsrsApp {
                 ui.centered_and_justified(|ui| {
                     ui.vertical_centered(|ui| {
                         ui.label("Выберите репозиторий");
-                        ui.label(egui::RichText::new("Кликните карточку репозитория в полосе выше").weak());
+                        ui.label(
+                            egui::RichText::new("Кликните карточку репозитория в полосе выше")
+                                .weak(),
+                        );
                     });
                 });
             });
@@ -1450,10 +1442,7 @@ impl FsrsApp {
                     |ui| {
                         ui.set_min_width(columns.description);
                         if ui
-                            .selectable_label(
-                                selected,
-                                egui::RichText::new(&commit.summary),
-                            )
+                            .selectable_label(selected, egui::RichText::new(&commit.summary))
                             .clicked()
                         {
                             actions.push(Action::OpenTerminal {
@@ -1605,9 +1594,7 @@ fn badge(ui: &mut egui::Ui, letter: &str, color: egui::Color32) {
         .corner_radius(8.0)
         .inner_margin(egui::Margin::symmetric(6, 2))
         .show(ui, |ui| {
-            ui.label(
-                egui::RichText::new(letter).color(egui::Color32::WHITE),
-            );
+            ui.label(egui::RichText::new(letter).color(egui::Color32::WHITE));
         });
 }
 

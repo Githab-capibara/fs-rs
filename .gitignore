@@ -28,3 +28,5 @@ __pycache__/
 # The working directories of the swarm service.
 .dsh/
 .dsh-swarm/
+# The local state of the shrink MCP server.
+.shrink/

@@ -34,6 +34,9 @@ agents are the ones that the user has already configured in OpenCode.
 | [Configuration](docs/guides/02-configuration.md) | Every key of `config.toml` |
 | [The local decision model](docs/guides/03-local-decision-model.md) | Install and run the Foq runtime |
 | [Documentation](docs/README.md) | The decisions, the design notes and the benchmarks |
+| [Contributing](CONTRIBUTING.md) | The development loop and the gates before a pull request |
+| [Security](SECURITY.md) | How to report a vulnerability privately |
+| [Issue templates](.github/ISSUE_TEMPLATE) | The bug report and the feature request of GitHub |
 
 ---
 
@@ -46,7 +49,7 @@ repositories and the number of pending updates of each, the table of the
 missing commits, and a real terminal on the right.
 
 The table has three columns: the **criticality** on the left, the description
-in the middle, the **complexity** on the right, and `РЕАЛИЗОВАТЬ` at the end
+in the middle, the **complexity** on the right, and `Реализовать` at the end
 of the row.
 
 ![The architecture of fs-rs](docs/images/architecture.svg)
@@ -64,7 +67,7 @@ agents.
 
 ### One click to port a commit
 
-`РЕАЛИЗОВАТЬ` creates the branch `fsrs/implement/<short-sha>` and runs the
+`Реализовать` creates the branch `fsrs/implement/<short-sha>` and runs the
 pipeline:
 
 1. the **implementer** ports the upstream change,
@@ -200,7 +203,7 @@ slot and starve each other's timeout.
 
 | Suite | What it covers |
 |-------|----------------|
-| [`crates/fsrs-core/tests`](crates/fsrs-core/README.md) | The git layer and the catalogue against real repositories |
+| [`crates/fsrs-core/tests`](crates/fsrs-core/README.md) | The git layer and the catalogue against real repositories, with shared fixtures in `tests/common` |
 | [`crates/fsrs-ai/tests`](crates/fsrs-ai/README.md) | The conformance of the prompt, the calibration, the live server |
 | [`crates/fsrs-acp/tests`](crates/fsrs-acp/README.md) | The pipeline against the mock agent, the live OpenCode agent |
 | [`crates/fsrs-app/tests/gui.rs`](crates/fsrs-app/README.md) | The window: the strip, the table, the picker, the pipeline |
@@ -216,7 +219,10 @@ every pull request:
 | Clippy | `cargo clippy --workspace --all-targets -- -D warnings` |
 | Tests | `cargo test --workspace` |
 | Documentation | `python3 scripts/verify-docs.py` |
+| Shell scripts | `shellcheck scripts/*.sh` |
+| Documentation links | `lychee --offline --no-progress` over every Markdown file |
 | cargo-deny | [`deny.toml`](deny.toml): the licences, the advisories, the duplicate versions and the sources of the dependency tree |
+| cargo-audit | `Cargo.lock` against the RustSec advisory database: a new advisory against a pinned version fails the build |
 
 The jobs that compile the workspace install zig 0.15.2 first: the terminal
 panel renders its output with the Ghostty VT engine, which
@@ -227,6 +233,10 @@ and unlicensed crates fail the build. The three `unmaintained` advisories of
 the D-Bus stack of the accessibility layer are ignored with a documented
 reason — they arrive transitively through `eframe` and are notices, not
 vulnerabilities.
+
+The same gates run before every commit; [CONTRIBUTING.md](CONTRIBUTING.md)
+lists the loop, and [SECURITY.md](SECURITY.md) explains how to report a
+vulnerability privately.
 
 ## Screenshot
 
@@ -265,6 +275,12 @@ The decisions behind them are recorded in the
 | [ADR-04](docs/adr/ADR-04-mock-agent-as-a-test-double.md) | Keep the mock agent in the library |
 | [ADR-05](docs/adr/ADR-05-foq-as-the-only-local-model.md) | Use Foq as the only local decision model |
 | [ADR-06](docs/adr/ADR-06-context-fitted-prompts.md) | Fit every prompt into the window of the runtime |
+
+## Contributing and security
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — the development loop, the gates and the
+  rules of the repository.
+- [SECURITY.md](SECURITY.md) — how to report a vulnerability privately.
 
 ## License
 

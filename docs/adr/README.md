@@ -26,6 +26,7 @@ Michael Nygard's: context, decision, consequences, alternatives.
 | [ADR-20](ADR-20-redraw-the-window-when-something-happens.md) | Redraw the window when something happens | Accepted |
 | [ADR-21](ADR-21-write-the-events-of-a-run-in-one-transaction.md) | Write the events of a run in one transaction | Accepted |
 | [ADR-22](ADR-22-write-the-big-bodies-with-sonic-rs.md) | Write the big bodies with sonic-rs | Accepted |
+| [ADR-23](ADR-23-share-the-git-fixtures-of-the-integration-tests.md) | Share the Git fixtures of the integration tests | Accepted |
 
 ADR-08 is not used: the number was skipped when the records were written, and no
 decision was ever taken under it. Nothing links to it, so no decision is lost;

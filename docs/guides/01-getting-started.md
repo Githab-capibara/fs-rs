@@ -78,7 +78,7 @@ shell of its own.
 
 ## Port a commit
 
-Click `РЕАЛИЗОВАТЬ` on a commit. The dashboard asks for the model of the
+Click `Реализовать` on a commit. The dashboard asks for the model of the
 implementation, then:
 
 1. creates the branch `fsrs/implement/<short-sha>`,

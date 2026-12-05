@@ -9,7 +9,7 @@
 
 ## The window
 
-The window has four areas:
+The window has five areas:
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -29,7 +29,7 @@ The window has four areas:
 ```
 
 The table has three columns plus the button: the criticality on the left, the
-description in the middle, the complexity on the right, and `РЕАЛИЗОВАТЬ` at
+description in the middle, the complexity on the right, and `Реализовать` at
 the end of the row. The criticality and the complexity are shown as a letter
 and a badge, because the space of a column is small and the badge carries the
 colour.
@@ -83,7 +83,7 @@ See [ADR-20](../adr/ADR-20-redraw-the-window-when-something-happens.md).
 
 ## The model picker
 
-Clicking a commit — or its `РЕАЛИЗОВАТЬ` button — opens a modal dialog that
+Clicking a commit — or its `Реализовать` button — opens a modal dialog that
 lists the models the agent exposes. The list comes from the configuration
 option `model` of the ACP session; the choice is sent back with
 `session/set_config_option`.
@@ -127,7 +127,7 @@ ignored — otherwise a failed synchronisation would empty the picture again.
 * the table of two hundred commits draws only the rows that are visible, and
   the rest of them appear when the list is scrolled,
 * clicking a commit opens the model picker,
-* `РЕАЛИЗОВАТЬ` runs the whole pipeline against the mock agent and merges the
+* `Реализовать` runs the whole pipeline against the mock agent and merges the
   result into `main`,
 * the picker offers the models of the mock agent,
 * the commits are rated by a stand-in for the decision model,

@@ -1,0 +1,49 @@
+name: Feature request
+description: A capability that fs-rs does not have yet.
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A request is easier to accept when it names the problem, not only the
+        solution.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is hard today, and who feels it.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: The proposal
+      description: What the project should do, and what it should not do.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: The other ways to solve the problem, and why they are worse.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - The dashboard
+        - The synchronisation of the repository
+        - The local decision model
+        - The agents and the pipeline
+        - The terminal panel
+        - The documentation
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues and the discussions for the same request.
+          required: true
