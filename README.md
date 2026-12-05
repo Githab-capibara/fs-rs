@@ -275,6 +275,22 @@ The decisions behind them are recorded in the
 | [ADR-04](docs/adr/ADR-04-mock-agent-as-a-test-double.md) | Keep the mock agent in the library |
 | [ADR-05](docs/adr/ADR-05-foq-as-the-only-local-model.md) | Use Foq as the only local decision model |
 | [ADR-06](docs/adr/ADR-06-context-fitted-prompts.md) | Fit every prompt into the window of the runtime |
+| [ADR-07](docs/adr/ADR-07-serialize-the-live-tests.md) | Serialize the live tests of the external services |
+| [ADR-09](docs/adr/ADR-09-commits-are-counted-once.md) | Count every commit once |
+| [ADR-10](docs/adr/ADR-10-the-decision-server-is-asked-four-times.md) | Ask the decision server four times, not thirty |
+| [ADR-11](docs/adr/ADR-11-build-for-the-machine.md) | Build the dashboard for the machine it runs on |
+| [ADR-12](docs/adr/ADR-12-read-the-objects-as-fast-as-git-can.md) | Read the objects of a fork as fast as git can read them |
+| [ADR-13](docs/adr/ADR-13-rate-the-commits-one-at-a-time.md) | Rate the commits one at a time |
+| [ADR-14](docs/adr/ADR-14-keep-egui-036-while-the-terminal-widget-needs-it.md) | Keep egui 0.36 while the terminal widget needs it |
+| [ADR-15](docs/adr/ADR-15-lay-the-code-out-again-with-bolt.md) | Lay the code out again with BOLT |
+| [ADR-16](docs/adr/ADR-16-count-the-lines-of-a-commit-in-one-pass.md) | Count the lines of a commit in one pass |
+| [ADR-17](docs/adr/ADR-17-write-only-the-rows-that-really-changed.md) | Write only the rows that really changed |
+| [ADR-18](docs/adr/ADR-18-keep-the-statistics-of-the-commits-in-memory.md) | Keep the statistics of the commits in memory |
+| [ADR-19](docs/adr/ADR-19-draw-only-the-visible-rows.md) | Draw only the visible rows of the table of the commits |
+| [ADR-20](docs/adr/ADR-20-redraw-the-window-when-something-happens.md) | Redraw the window when something happens |
+| [ADR-21](docs/adr/ADR-21-write-the-events-of-a-run-in-one-transaction.md) | Write the events of a run in one transaction |
+| [ADR-22](docs/adr/ADR-22-write-the-big-bodies-with-sonic-rs.md) | Write the big bodies with sonic-rs |
+| [ADR-23](docs/adr/ADR-23-share-the-git-fixtures-of-the-integration-tests.md) | Share the Git fixtures of the integration tests |
 
 ## Contributing and security
 
