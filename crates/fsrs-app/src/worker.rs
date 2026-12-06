@@ -15,9 +15,11 @@ use std::time::Instant;
 use fsrs_acp::{
     AcpError, AgentConfig, ModelChoice, PipelineOutcome, PipelineRequest, RunEvent, discover_models,
 };
-use fsrs_ai::{CalibrationProfile, FoqClient};
+use fsrs_ai::{CalibrationProfile, FoqClient, Placement, gpu};
 use fsrs_core::git::CommitStats;
-use fsrs_core::{Assessment, Repo, RunState, Store, UpstreamCommit, catalog, now_unix};
+use fsrs_core::{
+    Assessment, GpuPreference, Repo, RunState, Store, UpstreamCommit, catalog, now_unix,
+};
 
 use crate::state::{agent_name, output_of, prompt_of, run_state_for};
 
@@ -57,6 +59,12 @@ pub enum WorkerMessage {
     SlotsKnown {
         /// The number of the slots of the server.
         slots: usize,
+    },
+    /// The accelerators of the machine were measured and the decision model
+    /// was placed.
+    PlacementKnown {
+        /// Where the decision model runs, and why it runs there.
+        placement: Placement,
     },
     /// The agent published its list of models.
     ModelsLoaded {
@@ -348,6 +356,40 @@ impl Worker {
         });
     }
 
+    /// Measure the accelerators of the machine and place the decision model.
+    ///
+    /// The placement is Algorithm GPU-1: the device the configuration prefers
+    /// comes first, a device that nobody else holds is used, a device that
+    /// other programs hold is used when the memory that is left still holds
+    /// the whole model, and the CPU is what is left when none does. The
+    /// measurement asks the driver, which costs tens of milliseconds, so it
+    /// runs on a background thread: the window does not wait for it.
+    pub fn probe_placement(&self, preference: Vec<GpuPreference>) {
+        let sender = self.sender.clone();
+        self.runtime.spawn_blocking(move || {
+            let started = Instant::now();
+            let inventory = gpu::detect();
+            let placement = Placement::decide(
+                &inventory,
+                &preference,
+                fsrs_ai::ModelFootprint::foq_decision(),
+                // The dashboard did not start the server that serves the
+                // model: the process that runs the runtime of the decision
+                // model is the model itself, and its memory is memory that a
+                // restart takes again.
+                fsrs_ai::Ownership::RuntimeProcess,
+            );
+            tracing::info!(
+                backend = placement.label(),
+                device = ?placement.device(),
+                reason = ?placement.reason,
+                elapsed_ms = started.elapsed().as_millis(),
+                "the decision model was placed"
+            );
+            let _ = sender.send(WorkerMessage::PlacementKnown { placement });
+        });
+    }
+
     /// Ask the agent which models it offers.
     pub fn discover_models(&self, command: String, root: PathBuf) {
         let sender = self.sender.clone();
@@ -563,6 +605,53 @@ mod tests {
             messages.first(),
             Some(WorkerMessage::SlotsKnown { slots }) if *slots >= 1
         ));
+    }
+
+    #[test]
+    fn the_worker_places_the_decision_model_on_the_accelerators_it_finds() {
+        // The measurement of the machine is real: the answer depends on the
+        // card this machine has, and every answer is a valid placement.
+        let worker = Worker::new().expect("the runtime should start");
+        worker.probe_placement(vec![
+            GpuPreference::Nvidia,
+            GpuPreference::Intel,
+            GpuPreference::Cpu,
+        ]);
+        let placement = wait_for_message(&worker, |message| {
+            matches!(message, WorkerMessage::PlacementKnown { .. })
+        });
+        let Some(WorkerMessage::PlacementKnown { placement }) = placement else {
+            panic!("the placement should have arrived");
+        };
+        // The requirement of the model is the one that the rule compares with
+        // the memory of the card.
+        assert_eq!(
+            placement
+                .reading
+                .as_ref()
+                .map(|reading| reading.required_mb),
+            Some(fsrs_ai::FOQ_FOOTPRINT_MB)
+        );
+        assert_eq!(
+            placement.gpu_layers(),
+            if placement.is_accelerated() { 99 } else { 0 }
+        );
+    }
+
+    /// Take the first message that satisfies `wanted`, waiting for it.
+    fn wait_for_message(
+        worker: &Worker,
+        wanted: impl Fn(&WorkerMessage) -> bool,
+    ) -> Option<WorkerMessage> {
+        for _ in 0..100 {
+            for message in worker.drain() {
+                if wanted(&message) {
+                    return Some(message);
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        None
     }
 
     #[test]

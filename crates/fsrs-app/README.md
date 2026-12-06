@@ -60,6 +60,14 @@ statistics of a commit never change, so they are kept between two
 synchronisations and handed to the next one: a fork that did not move is
 listed without a single diff, and the database is not read for them.
 
+The worker measures the accelerators of the machine once, in the background,
+and reports the placement of the decision model to the window. The header shows
+the device the model runs on and the numbers the decision was taken from, so a
+user whose model runs on the processor sees why instead of wondering. The rule
+is [Algorithm GPU-1](../../docs/adr/ADR-24-place-the-model-by-measuring-the-accelerator.md)
+and it lives in [`fsrs-ai`](../fsrs-ai/README.md); the label is built once when
+the placement arrives, not once per frame.
+
 ## The cost of a frame
 
 The table of the commits draws only the rows that are visible: the backlog of
@@ -118,5 +126,6 @@ The decision behind it is in
 | [ADR-19](../../docs/adr/ADR-19-draw-only-the-visible-rows.md) | Why only the visible rows of the table are drawn |
 | [ADR-20](../../docs/adr/ADR-20-redraw-the-window-when-something-happens.md) | Why the window is drawn only when something happens |
 | [ADR-21](../../docs/adr/ADR-21-write-the-events-of-a-run-in-one-transaction.md) | Why the events of a run are written in one transaction |
+| [ADR-24](../../docs/adr/ADR-24-place-the-model-by-measuring-the-accelerator.md) | How the header knows where the decision model runs: Algorithm GPU-1 |
 | [Design note — the dashboard layout](../../docs/design/01-dashboard-layout.md) | The window, the threads, the picker, the screenshot |
 | [Getting started](../../docs/guides/01-getting-started.md) | The first run of the dashboard |

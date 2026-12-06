@@ -765,6 +765,35 @@ fn the_commits_are_rated_by_the_local_model() {
     assert_eq!(assessment.complexity.badge(), "M");
 }
 
+/// The window shows where the local decision model runs.
+///
+/// The accelerators of the machine are measured in the background, and the
+/// header says what the measurement decided: the device the model runs on, and
+/// the memory the decision was taken from. A user whose model runs on the
+/// processor sees why instead of wondering.
+#[test]
+fn the_window_shows_where_the_model_runs() {
+    let fixture = fixture();
+    let mut harness = window(&fixture);
+
+    let placed = pump_until(&mut harness, Duration::from_secs(30), |app| {
+        app.placement().is_some()
+    });
+    assert!(placed, "the placement of the decision model should arrive");
+
+    // The header names the accelerator, and the window says the same thing the
+    // placement holds.
+    let accelerator = harness.state().accelerator_label().to_string();
+    assert!(harness.query_by_label(&accelerator).is_some());
+
+    let placement = harness.state().placement().expect("the placement");
+    assert_eq!(accelerator.starts_with("GPU"), placement.is_accelerated());
+    assert_eq!(
+        placement.gpu_layers(),
+        if placement.is_accelerated() { 99 } else { 0 }
+    );
+}
+
 /// The prepared data of the screenshot fills the window and survives the
 /// background worker.
 #[test]

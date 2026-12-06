@@ -17,6 +17,7 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 use fsrs_acp::{ModelChoice, PipelineRequest};
+use fsrs_ai::Placement;
 use fsrs_core::{
     Assessment, Complexity, Config, Criticality, Repo, Run, RunState, Store, UpstreamCommit,
     now_unix,
@@ -231,6 +232,18 @@ pub struct FsrsApp {
     /// ratings that are in flight: a request that waits in the queue of the
     /// server waits for the model anyway.
     assessment_slots: usize,
+    /// Where the decision model runs, once the accelerators were measured.
+    ///
+    /// Algorithm GPU-1 decides it: a device that has room for the whole model
+    /// is used, and the CPU is what is left when none has. The placement is a
+    /// snapshot of the memory of the machine, so the header says which device
+    /// the model runs on and what the memory was — a user whose model runs on
+    /// the processor sees why, instead of wondering.
+    placement: Option<Placement>,
+    /// The accelerator of the decision model, ready to be shown.
+    accelerator_label: String,
+    /// The memory the placement was decided from, ready to be shown.
+    accelerator_detail: String,
     /// The last message for the user.
     status: String,
     /// The last error for the user.
@@ -318,6 +331,9 @@ impl FsrsApp {
             assessment_queue: VecDeque::new(),
             assessment_in_flight: 0,
             assessment_slots: 1,
+            placement: None,
+            accelerator_label: String::new(),
+            accelerator_detail: String::new(),
             status: String::new(),
             error: None,
             prepared: false,
@@ -337,6 +353,12 @@ impl FsrsApp {
         // the window does not wait for the server.
         let settings = app.foq_settings();
         app.worker.probe_slots(settings);
+        // The accelerators are measured in the background as well: the driver
+        // is asked for the memory of the cards, which costs tens of
+        // milliseconds, and the window does not wait for an answer to know
+        // where the model runs.
+        app.worker
+            .probe_placement(app.config.gpu_preference.clone());
         app
     }
 
@@ -387,6 +409,17 @@ impl FsrsApp {
     /// The last message for the user.
     pub fn status(&self) -> &str {
         &self.status
+    }
+
+    /// Where the local decision model runs, once the accelerators were
+    /// measured.
+    pub fn placement(&self) -> Option<&Placement> {
+        self.placement.as_ref()
+    }
+
+    /// The accelerator of the decision model, as the header shows it.
+    pub fn accelerator_label(&self) -> &str {
+        &self.accelerator_label
     }
 
     /// The last error for the user.
@@ -504,6 +537,7 @@ impl FsrsApp {
                     let _ = repo_id;
                 }
                 WorkerMessage::SlotsKnown { slots } => self.assessment_slots = slots.max(1),
+                WorkerMessage::PlacementKnown { placement } => self.on_placed(placement),
                 WorkerMessage::ModelsLoaded { models } => {
                     self.models = models;
                     if let Some(picker) = self.picker.as_mut() {
@@ -556,6 +590,17 @@ impl FsrsApp {
             view.error = Some(error.clone());
         }
         self.error = Some(error);
+    }
+
+    /// The accelerators of the machine were measured: show where the model runs.
+    ///
+    /// The label is built once and borrowed in every frame: the header is
+    /// drawn in every frame, and a placement that formats its memory in every
+    /// frame is an allocation per frame for a number that changes once.
+    fn on_placed(&mut self, placement: Placement) {
+        self.accelerator_label = accelerator_label(&placement);
+        self.accelerator_detail = placement.explain();
+        self.placement = Some(placement);
     }
 
     /// Fill the window with prepared data, so that it can be shown without a
@@ -903,6 +948,20 @@ impl FsrsApp {
     }
 }
 
+/// The accelerator of the decision model, as the header shows it.
+///
+/// The label is short — the memory and the reason are in the tooltip — because
+/// the header holds one line and the numbers change once per run.
+fn accelerator_label(placement: &Placement) -> String {
+    if !placement.is_accelerated() {
+        return "CPU".to_string();
+    }
+    match placement.device() {
+        Some(device) => format!("GPU {} (gpu{})", placement.label(), device),
+        None => format!("GPU ({})", placement.label()),
+    }
+}
+
 /// Split a command line into the program and its arguments.
 pub fn split_command(command: &str) -> (String, Vec<String>) {
     let mut parts = command.split_whitespace();
@@ -1101,6 +1160,8 @@ impl FsrsApp {
             models,
             selected_model,
             config_label,
+            accelerator_label,
+            accelerator_detail,
             ..
         } = self;
         let model = model_label(models, selected_model.as_deref());
@@ -1119,6 +1180,18 @@ impl FsrsApp {
                     ui.separator();
                     ui.label(format!("Реализация: {run}"));
                     ui.separator();
+                    // Where the decision model runs: the accelerator, and the
+                    // memory the placement was decided from for the programs
+                    // that hold what is not free.
+                    if !accelerator_label.is_empty() {
+                        ui.label(
+                            egui::RichText::new(accelerator_label.as_str())
+                                .small()
+                                .weak(),
+                        )
+                        .on_hover_text(accelerator_detail.as_str());
+                        ui.separator();
+                    }
                     ui.label(status);
                     ui.separator();
                     ui.label(egui::RichText::new(config_label).small().monospace());
@@ -1601,6 +1674,9 @@ fn badge(ui: &mut egui::Ui, letter: &str, color: egui::Color32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use fsrs_ai::{
+        AcceleratorInfo, AcceleratorInventory, AcceleratorProcess, ModelFootprint, Ownership,
+    };
 
     #[test]
     fn a_command_line_is_split_into_program_and_arguments() {
@@ -1634,5 +1710,90 @@ mod tests {
         assert_eq!(concurrent_assessment_limit(8), MAX_CONCURRENT_ASSESSMENTS);
         // A server that reports nothing is assumed to have one slot.
         assert_eq!(concurrent_assessment_limit(0), 1);
+    }
+
+    /// A placement that the background would produce, built by hand.
+    fn placement_of(total_mb: u64, used_mb: u64, holders: Vec<(u32, &str, u64)>) -> Placement {
+        let device = AcceleratorInfo {
+            kind: fsrs_ai::Accelerator::Nvidia,
+            index: 1,
+            name: "Quadro M4000M".to_string(),
+            uuid: "GPU-1".to_string(),
+            memory_total_mb: total_mb,
+            memory_used_mb: used_mb,
+        };
+        let inventory = AcceleratorInventory {
+            nvidia: vec![device],
+            intel: Vec::new(),
+            busy_processes: holders
+                .into_iter()
+                .map(|(pid, name, used_memory_mb)| AcceleratorProcess {
+                    pid,
+                    name: name.to_string(),
+                    used_memory_mb,
+                    gpu_uuid: Some("GPU-1".to_string()),
+                })
+                .collect(),
+            memory_measured: true,
+        };
+        Placement::decide(
+            &inventory,
+            &Config::default().gpu_preference,
+            footprint(),
+            Ownership::none(),
+        )
+    }
+
+    /// The footprint the tests reason with: 2900 MiB.
+    fn footprint() -> ModelFootprint {
+        ModelFootprint {
+            weights_mb: 2000,
+            adapter_mb: 100,
+            kv_cache_mb: 500,
+            compute_mb: 200,
+            headroom_mb: 100,
+        }
+    }
+
+    #[test]
+    fn the_header_names_the_device_the_model_runs_on() {
+        let placement = placement_of(8192, 1024, vec![(700, "game", 1024)]);
+        assert_eq!(accelerator_label(&placement), "GPU CUDA (gpu1)");
+    }
+
+    #[test]
+    fn the_header_says_the_cpu_when_the_card_has_no_room() {
+        let placement = placement_of(4096, 3900, vec![(900, "blender", 3900)]);
+        assert_eq!(accelerator_label(&placement), "CPU");
+        assert!(!placement.is_accelerated());
+        assert_eq!(placement.gpu_layers(), 0);
+    }
+
+    #[test]
+    fn the_detail_of_the_header_names_the_memory_and_what_holds_it() {
+        let placement = placement_of(4096, 3900, vec![(900, "blender", 3900)]);
+        assert!(placement.explain().contains("196 MiB free of 4096 MiB"));
+        assert!(placement.explain().contains("blender (pid 900, 3900 MiB)"));
+        assert!(placement.explain().contains("does not have room"));
+    }
+
+    #[test]
+    fn a_placement_is_shown_in_the_header_once_it_arrives() {
+        let worker = Worker::new().expect("the runtime should start");
+        let store = Store::open_in_memory().expect("the database");
+        let config = Config::default();
+        let mut app = FsrsApp::without_discovery(
+            config,
+            std::path::PathBuf::from("/tmp/fsrs-config.toml"),
+            store,
+            worker,
+        );
+        assert!(app.placement().is_none());
+        assert!(app.accelerator_label().is_empty());
+
+        app.on_placed(placement_of(8192, 1024, vec![(700, "game", 1024)]));
+        assert_eq!(app.accelerator_label(), "GPU CUDA (gpu1)");
+        assert!(app.placement().is_some());
+        assert_eq!(app.placement().unwrap().gpu_layers(), 99);
     }
 }
