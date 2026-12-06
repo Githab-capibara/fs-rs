@@ -609,8 +609,12 @@ mod tests {
 
     #[test]
     fn the_worker_places_the_decision_model_on_the_accelerators_it_finds() {
-        // The measurement of the machine is real: the answer depends on the
-        // card this machine has, and every answer is a valid placement.
+        // The measurement of the machine is real, and the answer is whatever
+        // the machine answers: a card with room, a card that another program
+        // holds, or no accelerator at all. The test runs on a machine with a
+        // card and on a runner without one, so it checks that the answer is
+        // one of the answers the rule produces — never that the machine has
+        // a card.
         let worker = Worker::new().expect("the runtime should start");
         worker.probe_placement(vec![
             GpuPreference::Nvidia,
@@ -624,18 +628,29 @@ mod tests {
             panic!("the placement should have arrived");
         };
         // The requirement of the model is the one that the rule compares with
-        // the memory of the card.
-        assert_eq!(
-            placement
-                .reading
-                .as_ref()
-                .map(|reading| reading.required_mb),
-            Some(fsrs_ai::FOQ_FOOTPRINT_MB)
-        );
+        // the memory of the card, whenever a card was measured.
+        if let Some(reading) = placement.reading.as_ref() {
+            assert_eq!(reading.required_mb, fsrs_ai::FOQ_FOOTPRINT_MB);
+            // Either the memory that is left holds the model, or it could not
+            // be read and the preference decided — a driver whose NVML does
+            // not initialise reports no memory of a card that CUDA uses.
+            assert!(
+                reading.free_mb >= reading.required_mb
+                    || placement.reason == fsrs_ai::PlacementReason::MemoryUnknown,
+                "{}",
+                placement.explain()
+            );
+        } else {
+            // No card was measured: the rule answers with the CPU.
+            assert!(!placement.is_accelerated());
+        }
+        // The layers offloaded are all of them or none of them, and they
+        // agree with the backend the placement names.
         assert_eq!(
             placement.gpu_layers(),
             if placement.is_accelerated() { 99 } else { 0 }
         );
+        assert_eq!(placement.is_accelerated(), placement.gpu_layers() > 0);
     }
 
     /// Take the first message that satisfies `wanted`, waiting for it.
