@@ -21,6 +21,11 @@
 //! * calibrates them with temperature scaling ([`calibration`]),
 //! * and maps the winning letter onto the domain types of `fsrs-core`.
 //!
+//! Where the inference itself runs is decided by
+//! [Algorithm GPU-1](placement): the accelerators of the machine are measured,
+//! and a device that has room for the whole model is used; the CPU is what is
+//! left when none has.
+//!
 //! # Example
 //!
 //! ```no_run
@@ -35,6 +40,7 @@
 pub mod calibration;
 pub mod client;
 pub mod gpu;
+pub mod placement;
 pub mod prompt;
 pub mod schema;
 
@@ -42,7 +48,8 @@ use fsrs_core::{Assessment, Complexity, Criticality, UpstreamCommit};
 
 pub use calibration::{CalibrationProfile, TemperatureScaler};
 pub use client::{FoqClient, FoqDecision};
-pub use gpu::{Accelerator, AcceleratorInfo, AcceleratorInventory, Backend};
+pub use gpu::{Accelerator, AcceleratorInfo, AcceleratorInventory, AcceleratorProcess, Backend};
+pub use placement::{FOQ_FOOTPRINT_MB, ModelFootprint, Ownership, Placement, PlacementReason};
 pub use prompt::build_context;
 pub use schema::{Decision, DecisionOption, DecisionSchema};
 

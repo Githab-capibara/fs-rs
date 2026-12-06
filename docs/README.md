@@ -50,6 +50,7 @@ local model, and ports them into the fork with a three-agent pipeline.
 | [ADR-21](adr/ADR-21-write-the-events-of-a-run-in-one-transaction.md) | Write the events of a run in one transaction |
 | [ADR-22](adr/ADR-22-write-the-big-bodies-with-sonic-rs.md) | Write the big bodies with sonic-rs |
 | [ADR-23](adr/ADR-23-share-the-git-fixtures-of-the-integration-tests.md) | Share the Git fixtures of the integration tests |
+| [ADR-24](adr/ADR-24-place-the-model-by-measuring-the-accelerator.md) | Place the decision model by measuring the accelerator |
 ## The verification of this documentation
 
 Every number, every default and every link of this tree is checked against the

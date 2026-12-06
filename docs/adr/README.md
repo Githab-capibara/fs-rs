@@ -27,6 +27,7 @@ Michael Nygard's: context, decision, consequences, alternatives.
 | [ADR-21](ADR-21-write-the-events-of-a-run-in-one-transaction.md) | Write the events of a run in one transaction | Accepted |
 | [ADR-22](ADR-22-write-the-big-bodies-with-sonic-rs.md) | Write the big bodies with sonic-rs | Accepted |
 | [ADR-23](ADR-23-share-the-git-fixtures-of-the-integration-tests.md) | Share the Git fixtures of the integration tests | Accepted |
+| [ADR-24](ADR-24-place-the-model-by-measuring-the-accelerator.md) | Place the decision model by measuring the accelerator | Accepted |
 
 ADR-08 is not used: the number was skipped when the records were written, and no
 decision was ever taken under it. Nothing links to it, so no decision is lost;

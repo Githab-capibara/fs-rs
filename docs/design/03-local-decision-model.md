@@ -5,7 +5,7 @@
 - **Deciders:** @Githab-capibara
 - **Researcher:** fs-rs
 - **Purpose:** Explain how the criticality and the complexity of a commit are produced.
-- **Feeds into:** [ADR-05](../adr/ADR-05-foq-as-the-only-local-model.md), [ADR-06](../adr/ADR-06-context-fitted-prompts.md)
+- **Feeds into:** [ADR-05](../adr/ADR-05-foq-as-the-only-local-model.md), [ADR-06](../adr/ADR-06-context-fitted-prompts.md), [ADR-24](../adr/ADR-24-place-the-model-by-measuring-the-accelerator.md)
 
 ## The task
 
@@ -142,6 +142,62 @@ the same value that the configuration documents for `foq_timeout_secs`.
 
 The service is a user unit, `foq-server.service`, and it is the only process
 that holds the discrete GPU.
+
+## Where the model runs: Algorithm GPU-1
+
+The decision model is the only workload of `fs-rs` that needs an accelerator,
+and an accelerator is a shared resource. The placement is therefore a rule of
+the code, `fsrs_ai::placement::Placement::decide`, and not a preference that is
+followed blindly:
+
+1. the accelerators are asked in the order the configuration prefers —
+   `gpu_preference`, `["nvidia", "intel", "cpu"]` by default,
+2. a device that nobody else holds is used: the model takes it whole,
+3. a device that other programs hold is used when the memory that is left
+   still holds the whole model,
+4. a device that does not have room for the whole model is not used: the model
+   runs on the CPU, where it is slower but it always fits.
+
+Two devices of the same kind are compared by the memory that is left, so the
+second card of a workstation is used when the first one is full.
+
+The rule decides *where* the model runs, never *how much* of it runs there: a
+device is taken whole, with every layer offloaded (`-ngl 99`), or not at all
+(`-ngl 0`). A model split between a card and the processor is slower than
+either of the two and answers the same questions with the same weights.
+
+The memory the rule compares against is the footprint of the served model,
+`ModelFootprint::foq_decision()` — 3036 MiB:
+
+| Part | MiB | Where the number comes from |
+|------|-----|-----------------------------|
+| The weights | 2081 | `foq-reflex-8b-pq2_0.gguf`, 2 182 184 640 bytes |
+| The decision adapter | 59 | `foq_decision_8b.gguf`, 61 361 728 bytes |
+| The key and value cache | 512 | the window of 4096 tokens of an eight billion parameter model |
+| The compute buffers | 256 | the batch of 2048 and the unified batch of 512 |
+| The headroom | 128 | the allocations the runtime makes for itself |
+
+The measurement has more than one source, and that is deliberate:
+`nvidia-smi` through NVML does not initialise on this machine — the kernel
+module is 580.178.04 and the userspace is 580.196 — while the CUDA runtime of
+the same machine runs the model. The rule therefore falls back to the
+information of the kernel module in `/proc/driver/nvidia/gpus`, and when that
+fails too it follows the preference and records
+`PlacementReason::MemoryUnknown`. A driver mismatch is not a reason to refuse a
+card that CUDA uses.
+
+The memory the model itself holds is not an occupation. The dashboard does not
+start the server that serves the model, so it recognises it by what it is:
+`Ownership::RuntimeProcess` matches a `llama-server` or a `foq` process, and a
+launcher that starts the server itself knows the process by its identifier.
+
+A `Placement` carries the reading it was decided from — the total memory of the
+device, the memory other programs hold, the names of the processes that hold it
+and the memory the model needs — and turns it into one line for the header of
+the window with `explain()`, into the flags of the runtime with
+`runtime_flags()` and into the environment of the runtime with `environment()`
+(a placement on the second card restricts what the runtime sees to that card).
+See [ADR-24](../adr/ADR-24-place-the-model-by-measuring-the-accelerator.md).
 
 ## The two requests
 

@@ -65,6 +65,14 @@ the ratings can be compared between commits.
 The model does nothing else. It never writes code and never talks to the
 agents.
 
+Where the model runs is decided by measurement, not by preference alone:
+[Algorithm GPU-1](docs/adr/ADR-24-place-the-model-by-measuring-the-accelerator.md)
+places the whole model on an accelerator when the memory that is left on it
+holds the model, and on the CPU when it does not. An accelerator is a shared
+resource — the desktop session, a browser and a game all hold memory on the
+same card — so the header of the window says which device the model runs on and
+why.
+
 ### One click to port a commit
 
 `Реализовать` creates the branch `fsrs/implement/<short-sha>` and runs the
@@ -291,6 +299,7 @@ The decisions behind them are recorded in the
 | [ADR-21](docs/adr/ADR-21-write-the-events-of-a-run-in-one-transaction.md) | Write the events of a run in one transaction |
 | [ADR-22](docs/adr/ADR-22-write-the-big-bodies-with-sonic-rs.md) | Write the big bodies with sonic-rs |
 | [ADR-23](docs/adr/ADR-23-share-the-git-fixtures-of-the-integration-tests.md) | Share the Git fixtures of the integration tests |
+| [ADR-24](docs/adr/ADR-24-place-the-model-by-measuring-the-accelerator.md) | Place the decision model by measuring the accelerator |
 
 ## Contributing and security
 

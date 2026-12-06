@@ -129,6 +129,62 @@ check(
     "MAX_LISTED_FILES",
 )
 
+# --- The placement of the model ----------------------------------------
+placement = read("crates/fsrs-ai/src/placement.rs")
+check(
+    "The footprint of the served model is the one that the guide names",
+    "pub const FOQ_FOOTPRINT_MB: u64 = 3036" in placement
+    and "3036" in read("docs/guides/03-local-decision-model.md"),
+    "FOQ_FOOTPRINT_MB, the guide about the decision model",
+)
+check(
+    "The weights of the footprint are the size of the file that is served",
+    "weights_mb: 2081" in placement
+    and "2 182 184 640 bytes" in placement
+    and "2081" in read("docs/guides/03-local-decision-model.md"),
+    "the weights of the footprint",
+)
+check(
+    "The placement is decided from the memory of the card, not from the preference alone",
+    "pub fn decide(" in placement
+    and "footprint: ModelFootprint" in placement
+    and "ownership: Ownership" in placement
+    and "fn freest_nvidia" in placement,
+    "Placement::decide and freest_nvidia",
+)
+check(
+    "The model is offloaded whole or not at all",
+    "pub fn gpu_layers(&self) -> i64" in placement
+    and "fn runtime_flags(&self) -> Vec<String>" in placement
+    and '"-ngl".to_string()' in placement,
+    "Placement::runtime_flags",
+)
+check(
+    "A card whose NVML does not initialise is read in the kernel module",
+    "detect_nvidia_from_kernel" in read("crates/fsrs-ai/src/gpu.rs")
+    and "/proc/driver/nvidia/gpus" in read("crates/fsrs-ai/src/gpu.rs"),
+    "the fallback of the measurement",
+)
+check(
+    "The memory of the model itself is not counted as an occupation",
+    "RuntimeProcess" in placement and "fn holds(&self" in placement,
+    "Ownership::RuntimeProcess",
+)
+check(
+    "The guide names the rule that places the model and the flags it produces",
+    "Algorithm GPU-1" in read("docs/guides/03-local-decision-model.md")
+    and "-ngl 99" in read("docs/guides/03-local-decision-model.md")
+    and "-ngl 0" in read("docs/guides/03-local-decision-model.md"),
+    "the guide about the decision model",
+)
+check(
+    "The configuration guide describes the rule and not only the order",
+    "The first one that has room for the whole model wins"
+    in read("docs/guides/02-configuration.md")
+    and "ADR-24" in read("docs/guides/02-configuration.md"),
+    "the configuration guide",
+)
+
 # --- The pipeline ----------------------------------------------------
 prompts = read("crates/fsrs-acp/src/prompts.rs")
 check(
@@ -444,6 +500,13 @@ check(
     "Every record of a decision is listed in the index of the records",
     adr_files and not missing_adr,
     f"{len(adr_files)} records" + ("" if not missing_adr else f", unlisted: {missing_adr}"),
+)
+check(
+    "The record of the placement is indexed everywhere an ADR is listed",
+    "ADR-24" in adr_index
+    and "ADR-24" in read("docs/README.md")
+    and "ADR-24" in read("README.md"),
+    "docs/adr/README.md, docs/README.md and the root README",
 )
 
 # --- The links of the documentation -----------------------------------
